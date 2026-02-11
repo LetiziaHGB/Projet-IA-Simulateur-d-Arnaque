@@ -1,0 +1,105 @@
+class ScamSimulator:
+    def __init__(self):
+        self.victim = VictimAgent()
+        self.director = ScenarioDirector() 
+        self.moderator = AudienceModerator()
+        
+        self.conversation_history = []
+        self.turn_counter = 0
+        self.audience_constraint = None
+        self.simulation_active = True
+        
+    def initialize_scenario(self, script_type="tech_support"):
+        self.director.current_script = script_type
+        self.director.script_stage = 0
+        
+        initial_objective = "Répondre poliment mais être naturellement méfiante"
+        
+        print(f"🎭 SIMULATION DÉMARRÉE: {script_type.upper()}")
+        print("=" * 50)
+        print("Jeanne Dubois décroche son téléphone...")
+        print()
+        
+        return initial_objective
+    
+    def run_turn(self, scammer_input, current_objective):
+        self.turn_counter += 1
+        
+        # 1. Analyser avec le directeur
+        director_analysis = self.director.analyze_conversation(
+            scammer_input, 
+            self.conversation_history
+        )
+        
+        # 2. Mettre à jour l'objectif si nécessaire
+        if director_analysis['stage_passed']:
+            self.director.update_script_stage()
+            current_objective = director_analysis['new_objective']
+        
+        # 3. Gérer l'audience (tous les 5 tours)
+        if self.turn_counter % Config.AUDIENCE_VOTE_INTERVAL == 0:
+            self.audience_constraint = self._handle_audience_interaction()
+        
+        # 4. Générer la réponse de la victime
+        victim_response = self.victim.generate_response(
+            scammer_input, 
+            current_objective,
+            self.audience_constraint
+        )
+        
+        # 5. Enregistrer l'historique
+        self.conversation_history.append({
+            'turn': self.turn_counter,
+            'scammer': scammer_input,
+            'victim': victim_response,
+            'objective': current_objective,
+            'script_stage': self.director.script_stage
+        })
+        
+        # 6. Affichage enrichi
+        self._display_turn_result(scammer_input, victim_response, director_analysis)
+        
+        return current_objective
+    
+    def _handle_audience_interaction(self):
+        print("\n🎪 INTERVENTION AUDIENCE!")
+        print("L'audience propose des événements...")
+        
+        # Simulation d'idées d'audience (à remplacer par vraie interface)
+        mock_suggestions = [
+            "Le four qui brûle dans la cuisine",
+            "Poupoune qui aboie après le facteur", 
+            "Un démarcheur qui sonne à la porte",
+            "Jeanne qui ne trouve plus ses lunettes",
+            "La télé qui se met trop fort"
+        ]
+        
+        choices = self.moderator.filter_and_generate_choices(
+            mock_suggestions, 
+            f"Étape {self.director.script_stage} du script"
+        )
+        
+        print("CHOIX PROPOSÉS:")
+        for i, choice in enumerate(choices, 1):
+            print(f"  {i}. {choice}")
+        
+        winner = self.moderator.simulate_vote(choices)
+        print(f"🏆 ÉVÉNEMENT SÉLECTIONNÉ: {winner}")
+        print()
+        
+        # Reset après quelques tours
+        return winner
+    
+    def _display_turn_result(self, scammer_input, victim_response, analysis):
+        print(f"🔥 ARNAQUEUR: {scammer_input}")
+        print()
+        print(f"👵 JEANNE: {victim_response}")
+        
+        if "[SOUND_EFFECT:" in victim_response:
+            print("🔊 [Effet sonore joué]")
+        
+        print()
+        print(f"📊 ANALYSE - Étape: {self.director.script_stage+1}/{len(self.director.scripts[self.director.current_script])}")
+        print(f"   Résistance: {'🛡️' * analysis.get('resistance_level', 3)}")
+        print("-" * 50)
+        print()
